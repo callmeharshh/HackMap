@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(node -e \"require\\('puppeteer'\\)\")",
+      "Bash(node -e \"const p = require\\('puppeteer'\\); console.log\\('version:', require\\('./node_modules/puppeteer/package.json'\\).version\\);\")",
+      "Bash(ls \"/Users/Bhaiya/Projects/Hackathon Radar /node_modules/puppeteer\" 2>&1 | head -20)",
+      "Read(//Users/Bhaiya/Projects/Hackathon Radar /node_modules/puppeteer/**)",
+      "Bash(node -e \"const {executablePath} = require\\('/Users/Bhaiya/Projects/Hackathon Radar /node_modules/puppeteer'\\); console.log\\(executablePath\\(\\)\\);\")",
+      "Bash(ls \"/Users/Bhaiya/.cache/puppeteer/chrome/mac-121.0.6167.85/chrome-mac-x64/\" 2>&1)",
+      "Read(//Users/Bhaiya/.cache/puppeteer/chrome/mac-121.0.6167.85/chrome-mac-x64/**)",
+      "Bash(node -e ' *)",
+      "Bash(PORT=3001 node -e ' *)",
+      "Bash(PORT=3002 node -e ' *)",
+      "Bash(PORT=3003 node -e ' *)",
+      "Bash(touch \"/Users/Bhaiya/Projects/Hackathon Radar /.env.example\")",
+      "Bash(cat \"/Users/Bhaiya/Projects/Hackathon Radar /config.json\" 2>/dev/null || echo \"DOES_NOT_EXIST\")",
+      "Read(//Users/Bhaiya/Projects/Hackathon Radar /**)",
+      "Bash(printf '{\\\\n  \"city\": \"Pune\",\\\\n  \"track\": \"any\"\\\\n}\\\\n' > \"/Users/Bhaiya/Projects/Hackathon Radar /config.json\")",
+      "Bash(node -e \"require\\('@supabase/supabase-js'\\); console.log\\('ok'\\)\")"
+    ],
+    "additionalDirectories": [
+      "/Users/Bhaiya/Projects/Hackathon Radar "
+    ]
+  }
+}

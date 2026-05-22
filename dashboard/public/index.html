@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HackMap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black:   #0a0a0a;
+      --card-bg: #111111;
+      --border:  #1e1e1e;
+      --lime:    #c8f135;
+      --orange:  #ff5c35;
+      --muted:   #888;
+      --white:   #f5f2eb;
+      --blue:    #3b82f6;
+      --lime-dim: rgba(200,241,53,0.07);
+    }
+
+    body {
+      font-family: 'DM Sans', -apple-system, sans-serif;
+      background: var(--black);
+      color: var(--white);
+      min-height: 100vh;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* noise overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+    }
+
+    /* ─── HEADER ─── */
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 52px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .logo {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--lime);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .header-center { display: flex; align-items: center; gap: 2px; }
+    .header-right  { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+    .last-scraped  { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); }
+
+    /* ─── STATUS PILLS ─── */
+    .status-pill {
+      height: 30px; padding: 0 12px; border-radius: 6px;
+      border: 1px solid transparent;
+      display: inline-flex; align-items: center; gap: 7px;
+      font-family: 'Space Mono', monospace; font-size: 11px;
+      cursor: pointer; background: transparent; color: var(--muted);
+      transition: all 0.15s;
+    }
+    .status-pill:hover { color: var(--white); background: rgba(255,255,255,0.04); }
+    .status-pill.active { color: var(--white); background: var(--lime-dim); border-color: rgba(200,241,53,0.2); }
+    .pill-dot   { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+    .dot-p      { background: #f59e0b; }
+    .dot-a      { background: var(--lime); }
+    .dot-r      { background: var(--orange); }
+    .pill-count { font-weight: 700; min-width: 16px; text-align: right; }
+
+    /* ─── BUTTONS ─── */
+    .btn {
+      height: 32px; padding: 0 13px; border-radius: 6px;
+      font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; transition: all 0.15s; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn-primary { background: transparent; color: var(--lime); border-color: var(--lime); }
+    .btn-primary:hover:not(:disabled) { background: var(--lime-dim); }
+    .btn-ghost   { background: transparent; color: var(--muted); border-color: var(--border); }
+    .btn-ghost:hover { color: var(--white); border-color: #333; }
+    .btn-accent  { background: transparent; color: var(--lime); border-color: rgba(200,241,53,0.35); }
+    .btn-accent:hover { background: var(--lime-dim); border-color: var(--lime); }
+
+    /* row action buttons */
+    .btn-approve, .btn-reject, .btn-reset, .btn-icon {
+      height: 28px; padding: 0 10px; border-radius: 5px;
+      font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      background: transparent; transition: all 0.15s;
+    }
+    .btn-approve:active, .btn-reject:active { transform: scale(0.97); }
+    .btn-approve { color: var(--lime);   border: 1px solid rgba(200,241,53,0.3); }
+    .btn-approve:hover { background: rgba(200,241,53,0.08); border-color: var(--lime); }
+    .btn-reject  { color: var(--orange); border: 1px solid rgba(255,92,53,0.3); }
+    .btn-reject:hover  { background: rgba(255,92,53,0.08);  border-color: var(--orange); }
+    .btn-reset   { color: var(--muted);  border: 1px solid var(--border); }
+    .btn-reset:hover   { color: var(--white); border-color: #333; }
+    .btn-icon    { width: 28px; padding: 0; justify-content: center; color: var(--muted); border: 1px solid var(--border); font-size: 13px; font-family: inherit; }
+    .btn-icon:hover    { color: var(--white); border-color: #333; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { animation: spin 0.65s linear infinite; display: inline-block; }
+
+    /* ─── PREFS PANEL ─── */
+    .prefs-wrap {
+      background: var(--card-bg); border-bottom: 1px solid var(--border);
+      overflow: hidden; max-height: 0; transition: max-height 0.22s ease;
+    }
+    .prefs-wrap.open { max-height: 120px; }
+    .prefs-inner { padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .pref-group { display: flex; flex-direction: column; gap: 4px; }
+    .pref-group label {
+      font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700;
+      color: #444; text-transform: uppercase; letter-spacing: 0.1em;
+    }
+    .pref-group select, .pref-group input {
+      height: 32px; padding: 0 10px; background: var(--black);
+      border: 1px solid var(--border); color: var(--white); border-radius: 6px;
+      font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; min-width: 130px;
+    }
+    .pref-group select:focus, .pref-group input:focus { border-color: var(--lime); }
+    .pref-group input::placeholder { color: #444; }
+    .pref-actions { display: flex; gap: 6px; align-self: flex-end; margin-left: auto; }
+    .pref-scrape-info {
+      font-family: 'Space Mono', monospace; font-size: 10px; color: #444;
+      align-self: flex-end; margin-left: auto; white-space: nowrap;
+    }
+    .pref-scrape-info span { color: var(--muted); }
+
+    /* ─── SCRAPE LOG ─── */
+    .scrape-panel {
+      background: #060606; border-bottom: 1px solid rgba(200,241,53,0.15);
+      overflow: hidden; max-height: 0; transition: max-height 0.28s ease;
+    }
+    .scrape-panel.open { max-height: 240px; }
+    .scrape-panel-hdr {
+      padding: 8px 24px; display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sp-title  { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; color: var(--lime); }
+    .sp-status { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); }
+    .sp-close  { margin-left: auto; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px; }
+    .sp-close:hover { color: var(--white); }
+    #scrape-log {
+      padding: 10px 24px 14px; font-family: 'Space Mono', monospace;
+      font-size: 10.5px; line-height: 1.9; color: #2a2a2a;
+      max-height: 180px; overflow-y: auto;
+    }
+    .log-line  { color: #2a2a2a; }
+    .log-done  { color: var(--lime); font-weight: 700; }
+    .log-error { color: var(--orange); }
+
+    /* ─── FILTER TOOLBAR ─── */
+    .toolbar {
+      padding: 10px 24px; display: flex; gap: 6px; align-items: center;
+      flex-wrap: wrap; border-bottom: 1px solid var(--border);
+    }
+    .toolbar input, .toolbar select {
+      height: 36px; padding: 0 10px; background: var(--card-bg);
+      border: 1px solid var(--border); color: var(--white); border-radius: 6px;
+      font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none;
+      transition: border-color 0.15s;
+    }
+    .toolbar input:focus, .toolbar select:focus { border-color: var(--lime); }
+    .toolbar input::placeholder { color: #444; }
+    .search-wrap { position: relative; }
+    .search-wrap input { padding-left: 30px; width: 200px; }
+    .search-icon {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      color: #444; font-size: 12px; pointer-events: none;
+    }
+    #filter-city  { width: 148px; }
+    #filter-prize { width: 80px; }
+    .prize-wrap   { display: flex; align-items: center; gap: 6px; }
+    .prize-label  { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .toolbar-sep  { width: 1px; height: 22px; background: var(--border); margin: 0 1px; }
+    .sort-label   { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); white-space: nowrap; }
+    #result-count { margin-left: auto; font-family: 'Space Mono', monospace; font-size: 10px; color: #444; white-space: nowrap; }
+
+    /* ─── SKELETON ─── */
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .sk-row {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 20px; display: flex; gap: 16px; align-items: center;
+    }
+    .sk-line {
+      background: linear-gradient(90deg, #141414 25%, #1c1c1c 50%, #141414 75%);
+      background-size: 400% 100%; animation: shimmer 1.6s infinite; border-radius: 3px; flex-shrink: 0;
+    }
+    .sk-circle { width: 32px; height: 32px; border-radius: 50%; }
+    .sk-title  { height: 15px; width: 240px; }
+    .sk-badge  { height: 18px; width: 56px; border-radius: 20px; }
+    .sk-stat   { height: 12px; width: 80px; }
+    .sk-btn    { height: 28px; width: 60px; border-radius: 5px; margin-left: auto; }
+
+    /* ─── GRID HEADER ─── */
+    .grid-header {
+      padding: 12px 24px 0; display: flex; align-items: center; justify-content: space-between;
+    }
+    .grid-count    { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); }
+    .updated-pill  { font-family: 'Space Mono', monospace; font-size: 10px; color: #444; border: 1px solid var(--border); border-radius: 20px; padding: 2px 10px; }
+
+    /* ─── LIST ─── */
+    .list-wrap { padding: 12px 24px 40px; display: flex; flex-direction: column; gap: 6px; }
+
+    .row {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+      min-width: 0;
+    }
+    .row:hover { border-color: var(--lime); box-shadow: 0 0 0 1px var(--lime); }
+    .row.approved { border-left: 2px solid var(--lime); }
+    .row.rejected { opacity: 0.28; pointer-events: none; border-color: var(--border) !important; box-shadow: none !important; }
+
+    /* score circle */
+    .row-score {
+      flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+    }
+    .score-high { background: rgba(200,241,53,0.1);  color: var(--lime);   border: 1px solid rgba(200,241,53,0.25); }
+    .score-mid  { background: rgba(245,158,11,0.1);  color: #f59e0b;       border: 1px solid rgba(245,158,11,0.25); }
+    .score-low  { background: rgba(255,92,53,0.08);  color: var(--orange); border: 1px solid rgba(255,92,53,0.2); }
+
+    /* title + snippet */
+    .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .row-title {
+      font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+      color: var(--white); line-height: 1.3;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .row-snippet {
+      font-family: 'DM Sans', sans-serif; font-size: 12px; color: #3a3a3a;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* pills */
+    .row-pills { display: flex; flex-wrap: wrap; gap: 4px; flex-shrink: 0; }
+    .pill {
+      font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 400;
+      padding: 2px 7px; border-radius: 4px; border: 1px solid currentColor; white-space: nowrap;
+    }
+    .pill-devpost   { color: #6eaaff; }
+    .pill-unstop    { color: #ff914d; }
+    .pill-ai        { color: #b894f8; }
+    .pill-web3      { color: #4dd6a6; }
+    .pill-robotics  { color: #f0a060; }
+    .pill-climate   { color: #60d080; }
+    .pill-health    { color: #f890a8; }
+    .pill-online    { color: #5aadee; }
+    .pill-in-person { color: #e8983a; }
+    .pill-hybrid    { color: #9090f0; }
+    .pill-src       { color: var(--muted); }
+
+    /* stats */
+    .row-stats { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .stat-item { display: flex; align-items: baseline; gap: 4px; }
+    .stat-lbl  { font-family: 'Space Mono', monospace; font-size: 9px; color: #444; text-transform: uppercase; }
+    .stat-val  { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); }
+    .stat-val.prize       { color: #f59e0b; }
+    .stat-val.dl-critical { color: var(--orange); }
+    .stat-val.dl-urgent   { color: #fb923c; }
+    .stat-val.dl-soon     { color: #facc15; }
+    .stat-val.dl-ok       { color: var(--lime); }
+    .stat-val.dl-closed   { color: #333; text-decoration: line-through; }
+    .stat-val.dl-none     { color: #333; }
+
+    /* verdict */
+    .row-verdict { flex-shrink: 0; }
+    .verdict-pill {
+      font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700;
+      padding: 2px 7px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap;
+    }
+    .verdict-must  { background: rgba(200,241,53,0.1); color: var(--lime); border: 1px solid rgba(200,241,53,0.25); }
+    .verdict-worth { background: rgba(59,130,246,0.1); color: var(--blue); border: 1px solid rgba(59,130,246,0.25); }
+    .verdict-skip  { background: rgba(68,68,68,0.3);   color: #555;        border: 1px solid #333; }
+
+    /* actions */
+    .row-actions { flex-shrink: 0; display: flex; align-items: center; gap: 5px; }
+    .row-src-link { font-family: 'Space Mono', monospace; font-size: 10px; color: #333; text-decoration: none; flex-shrink: 0; }
+    .row-src-link:hover { color: var(--muted); }
+
+    /* ─── EMPTY STATE ─── */
+    .empty { display: flex; flex-direction: column; align-items: center; padding: 80px 24px; text-align: center; gap: 10px; }
+    .empty-icon  { font-size: 2rem; opacity: 0.45; }
+    .empty-title { font-family: 'Space Mono', monospace; font-size: 13px; color: var(--muted); }
+    .empty-sub   { font-family: 'DM Sans', sans-serif; font-size: 13px; color: #444; line-height: 1.6; max-width: 360px; }
+    .empty-sub a { color: var(--lime); text-decoration: none; }
+    .empty-sub a:hover { text-decoration: underline; }
+    .af-tags { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+    .af-tag  { font-family: 'Space Mono', monospace; font-size: 10px; padding: 2px 8px; border-radius: 4px; background: var(--lime-dim); color: var(--lime); border: 1px solid rgba(200,241,53,0.15); }
+
+    /* ─── TOAST ─── */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: var(--card-bg); border: 1px solid #222; color: var(--white);
+      padding: 10px 16px; border-radius: 8px;
+      font-family: 'Space Mono', monospace; font-size: 11px;
+      opacity: 0; transform: translateY(6px);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none; z-index: 10000;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">HACKATHON RADAR</div>
+  <div class="header-center">
+    <button class="status-pill active" id="pill-pending" onclick="setStatus('pending')">
+      <span class="pill-dot dot-p"></span>
+      <span class="pill-count" id="cnt-p">—</span>
+      <span>Pending</span>
+    </button>
+    <button class="status-pill" id="pill-approved" onclick="setStatus('approved')">
+      <span class="pill-dot dot-a"></span>
+      <span class="pill-count" id="cnt-a">—</span>
+      <span>Approved</span>
+    </button>
+    <button class="status-pill" id="pill-rejected" onclick="setStatus('rejected')">
+      <span class="pill-dot dot-r"></span>
+      <span class="pill-count" id="cnt-r">—</span>
+      <span>Rejected</span>
+    </button>
+  </div>
+  <div class="header-right">
+    <span class="last-scraped" id="last-scraped"></span>
+    <a href="/landing.html" style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);text-decoration:none;" onmouseover="this.style.color='var(--white)'" onmouseout="this.style.color='var(--muted)'">↗ public page</a>
+    <button class="btn btn-ghost" onclick="togglePrefs()">⚙ Prefs</button>
+    <button class="btn btn-primary" id="btn-scrape" onclick="startScrape()">▶ Scrape</button>
+    <a class="btn btn-ghost" href="/api/export.csv">↓ CSV</a>
+  </div>
+</header>
+
+<!-- PREFERENCES -->
+<div class="prefs-wrap" id="prefs-panel">
+  <div class="prefs-inner">
+    <div class="pref-group">
+      <label>Domain / Track</label>
+      <select id="pref-track">
+        <option value="">Any</option>
+        <option value="AI">AI / ML</option>
+        <option value="Web3">Web3 / Blockchain</option>
+        <option value="Open Innovation">Open Innovation</option>
+        <option value="FinTech">FinTech</option>
+        <option value="Health">Health / Biotech</option>
+      </select>
+    </div>
+    <div class="pref-group">
+      <label>Mode</label>
+      <select id="pref-location">
+        <option value="">Any</option>
+        <option value="online">Online</option>
+        <option value="in-person">In-person</option>
+        <option value="hybrid">Hybrid</option>
+      </select>
+    </div>
+    <div class="pref-group">
+      <label>Country / City</label>
+      <input type="text" id="pref-city" placeholder="India, Pune…" />
+    </div>
+    <div class="pref-group">
+      <label>Min Prize ($)</label>
+      <input type="number" id="pref-prize" placeholder="5000" min="0" step="500" />
+    </div>
+    <div class="pref-group">
+      <label>Deadline After</label>
+      <input type="date" id="pref-date-from" />
+    </div>
+    <div class="pref-group">
+      <label>Team Size</label>
+      <select id="pref-teamsize">
+        <option value="">Any</option>
+        <option value="Solo">Solo</option>
+        <option value="Pairs">Pairs</option>
+        <option value="Team">Team</option>
+      </select>
+    </div>
+    <div class="pref-scrape-info">Scraping for: <span id="scrape-city-label">—</span></div>
+    <div class="pref-actions">
+      <button class="btn btn-ghost" onclick="clearPrefs()">Clear</button>
+      <button class="btn btn-ghost" onclick="savePrefs()">Save & Apply</button>
+      <button class="btn btn-primary" onclick="saveAndRescrape()">Update + Rescrape</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCRAPE LOG -->
+<div class="scrape-panel" id="scrape-panel">
+  <div class="scrape-panel-hdr">
+    <span class="sp-title">⚡ SCRAPE LOG</span>
+    <span class="sp-status" id="scrape-status">running…</span>
+    <button class="sp-close" onclick="closePanel()">✕</button>
+  </div>
+  <div id="scrape-log"></div>
+</div>
+
+<!-- FILTER TOOLBAR -->
+<div class="toolbar">
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input type="search" id="search-input" placeholder="Search hackathons…" oninput="applyFilters()" />
+  </div>
+  <select id="filter-source" onchange="applyFilters()">
+    <option value="">All Sources</option>
+    <option value="devpost">Devpost</option>
+    <option value="unstop">Unstop</option>
+  </select>
+  <select id="filter-track" onchange="applyFilters()">
+    <option value="">All Tracks</option>
+    <option value="AI">AI / ML</option>
+    <option value="Web3">Web3</option>
+    <option value="Open Innovation">Open Innovation</option>
+    <option value="FinTech">FinTech</option>
+    <option value="Health">Health</option>
+  </select>
+  <select id="filter-location" onchange="applyFilters()">
+    <option value="">All Modes</option>
+    <option value="online">Online</option>
+    <option value="in-person">In-person</option>
+    <option value="hybrid">Hybrid</option>
+  </select>
+  <input type="search" id="filter-city" placeholder="📍 City / Country" oninput="debouncedLoad()" />
+  <div class="prize-wrap">
+    <span class="prize-label">MIN $</span>
+    <input type="number" id="filter-prize" placeholder="0" min="0" step="500" oninput="applyFilters()" />
+  </div>
+  <div class="toolbar-sep"></div>
+  <span class="sort-label">SORT</span>
+  <select id="filter-sort" onchange="applyFilters()">
+    <option value="latest">Latest</option>
+    <option value="deadline">Deadline ↑</option>
+    <option value="prize">Prize ↓</option>
+  </select>
+  <span id="result-count"></span>
+</div>
+
+<!-- LIST HEADER -->
+<div class="grid-header" id="grid-header" style="display:none">
+  <span class="grid-count" id="grid-count"></span>
+  <span class="updated-pill" id="updated-pill"></span>
+</div>
+
+<!-- LIST -->
+<div class="list-wrap" id="grid"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── state ───
+let allHackathons = [];
+let currentStatus = 'pending';
+let statsCache    = { pending: 0, approved: 0, rejected: 0, lastScraped: null };
+
+// ─── utils ───
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+function timeAgo(iso) {
+  if (!iso) return '';
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 2)  return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+function parsePrize(s) {
+  if (!s) return 0;
+  const v = parseFloat(s.replace(/[^0-9.]/g, '')) || 0;
+  return /k/i.test(s) ? v * 1000 : v;
+}
+function deadlineInfo(s) {
+  if (!s) return { text: 'No deadline', cls: 'dl-none' };
+  const d = new Date(s);
+  if (isNaN(d)) return { text: s, cls: '' };
+  const days = Math.ceil((d - Date.now()) / 86400000);
+  if (days < 0)   return { text: `Closed ${-days}d ago`, cls: 'dl-closed' };
+  if (days === 0) return { text: 'Closes today',          cls: 'dl-critical' };
+  if (days <= 3)  return { text: `${days}d left`,         cls: 'dl-critical' };
+  if (days <= 7)  return { text: `${days}d left`,         cls: 'dl-urgent'   };
+  if (days <= 14) return { text: `${days}d left`,         cls: 'dl-soon'     };
+  return               { text: `${days}d left`,           cls: 'dl-ok'       };
+}
+function copyLink(url) {
+  navigator.clipboard.writeText(url).then(() => showToast('Link copied!'));
+}
+function sortItems(items, by) {
+  const c = [...items];
+  if (by === 'deadline') {
+    c.sort((a, b) => {
+      const da = a.deadline ? new Date(a.deadline).getTime() : Infinity;
+      const db = b.deadline ? new Date(b.deadline).getTime() : Infinity;
+      return da - db;
+    });
+  } else if (by === 'prize') {
+    c.sort((a, b) => parsePrize(b.prize_money) - parsePrize(a.prize_money));
+  }
+  return c;
+}
+
+// ─── stats ───
+async function loadStats() {
+  statsCache = await fetch('/api/stats').then(r => r.json()).catch(() => statsCache);
+  document.getElementById('cnt-p').textContent = statsCache.pending;
+  document.getElementById('cnt-a').textContent = statsCache.approved;
+  document.getElementById('cnt-r').textContent = statsCache.rejected;
+  document.getElementById('last-scraped').textContent =
+    statsCache.lastScraped ? `Last scraped ${timeAgo(statsCache.lastScraped)}` : '';
+}
+
+// ─── status pills ───
+function setStatus(s) {
+  currentStatus = s;
+  ['pending','approved','rejected'].forEach(x => {
+    document.getElementById(`pill-${x}`).classList.toggle('active', x === s);
+  });
+  loadHackathons();
+}
+
+// ─── preferences ───
+let prefs = {};
+
+function togglePrefs() {
+  document.getElementById('prefs-panel').classList.toggle('open');
+}
+function fillPrefsUI(p) {
+  document.getElementById('pref-track').value     = p.track    || '';
+  document.getElementById('pref-location').value  = p.location || '';
+  document.getElementById('pref-city').value      = p.city     || '';
+  document.getElementById('pref-prize').value     = p.minPrize || '';
+  document.getElementById('pref-date-from').value = p.dateFrom || '';
+  document.getElementById('pref-teamsize').value  = p.teamSize || '';
+  const parts = [p.city, (p.track && p.track !== '') ? p.track : null].filter(Boolean);
+  document.getElementById('scrape-city-label').textContent = parts.length ? parts.join(' · ') : 'any';
+}
+async function loadPrefs() {
+  const local = localStorage.getItem('radar_prefs');
+  prefs = local
+    ? JSON.parse(local)
+    : await fetch('/api/preferences').then(r => r.json()).catch(() => ({}));
+  fillPrefsUI(prefs);
+}
+async function savePrefs() {
+  prefs = {
+    track:    document.getElementById('pref-track').value,
+    location: document.getElementById('pref-location').value,
+    city:     document.getElementById('pref-city').value.trim(),
+    minPrize: document.getElementById('pref-prize').value,
+    dateFrom: document.getElementById('pref-date-from').value,
+    teamSize: document.getElementById('pref-teamsize').value,
+  };
+  localStorage.setItem('radar_prefs', JSON.stringify(prefs));
+  fetch('/api/preferences', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(prefs) });
+  fillPrefsUI(prefs);
+  document.getElementById('prefs-panel').classList.remove('open');
+  applyFilters();
+  showToast('Preferences saved');
+}
+async function saveAndRescrape() {
+  prefs = {
+    track:    document.getElementById('pref-track').value,
+    location: document.getElementById('pref-location').value,
+    city:     document.getElementById('pref-city').value.trim(),
+    minPrize: document.getElementById('pref-prize').value,
+    dateFrom: document.getElementById('pref-date-from').value,
+    teamSize: document.getElementById('pref-teamsize').value,
+  };
+  localStorage.setItem('radar_prefs', JSON.stringify(prefs));
+  await fetch('/api/preferences', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(prefs) });
+  fillPrefsUI(prefs);
+  document.getElementById('prefs-panel').classList.remove('open');
+  showToast('Preferences saved — starting scrape…');
+  startScrape();
+}
+function clearPrefs() {
+  prefs = {};
+  fillPrefsUI({});
+  localStorage.removeItem('radar_prefs');
+  fetch('/api/preferences', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({}) });
+  applyFilters();
+  showToast('Preferences cleared');
+}
+
+let loadTimer;
+function debouncedLoad() { clearTimeout(loadTimer); loadTimer = setTimeout(loadHackathons, 400); }
+
+// ─── scrape ───
+function startScrape() {
+  const btn    = document.getElementById('btn-scrape');
+  const panel  = document.getElementById('scrape-panel');
+  const log    = document.getElementById('scrape-log');
+  const status = document.getElementById('scrape-status');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin">↻</span> Scraping…';
+  log.innerHTML = '';
+  status.textContent = 'running…';
+  panel.classList.add('open');
+
+  function addLine(text, cls) {
+    const d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = text;
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  const es = new EventSource('/api/scrape');
+  es.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'log') {
+      addLine(msg.message, 'log-line');
+    } else if (msg.type === 'done') {
+      addLine(`✓ Done — ${msg.count} new hackathon${msg.count !== 1 ? 's' : ''} stored`, 'log-done');
+      status.textContent = `done · ${msg.count} new`;
+      es.close();
+      btn.disabled = false;
+      btn.innerHTML = '▶ Scrape';
+      loadStats();
+      clearAllFilters();
+      setStatus('pending');
+    } else if (msg.type === 'error') {
+      addLine(`✗ ${msg.message}`, 'log-error');
+      status.textContent = 'error';
+      es.close();
+      btn.disabled = false;
+      btn.innerHTML = '▶ Scrape';
+    }
+  };
+  es.onerror = () => {
+    addLine('Connection lost', 'log-error');
+    es.close();
+    btn.disabled = false;
+    btn.innerHTML = '▶ Scrape';
+  };
+}
+function closePanel() {
+  document.getElementById('scrape-panel').classList.remove('open');
+}
+
+// ─── AI helpers ───
+function scoreTier(n) { return n >= 8 ? 'high' : n >= 5 ? 'mid' : 'low'; }
+function verdictKey(v) {
+  return { 'Must Attend': 'must', 'Worth It': 'worth', 'Skip': 'skip' }[v] || 'worth';
+}
+
+// ─── render ───
+function trackPill(t) {
+  const m = { AI:'ai', Web3:'web3', Robotics:'robotics', Climate:'climate', Health:'health' };
+  return `<span class="pill pill-${m[t]||'ai'}">${t}</span>`;
+}
+
+function render(items) {
+  const grid = document.getElementById('grid');
+  const hdr  = document.getElementById('grid-header');
+
+  document.getElementById('result-count').textContent = `${items.length} shown`;
+
+  if (!items.length) {
+    hdr.style.display = 'none';
+
+    const activeFilters = {
+      Search:  document.getElementById('search-input').value,
+      Source:  document.getElementById('filter-source').value,
+      Track:   document.getElementById('filter-track').value,
+      Mode:    document.getElementById('filter-location').value,
+      City:    document.getElementById('filter-city').value,
+      'Min $': document.getElementById('filter-prize').value,
+    };
+    const active = Object.entries(activeFilters).filter(([, v]) => v);
+
+    if (active.length) {
+      const tags = active.map(([k, v]) => `<span class="af-tag">${k}: ${esc(v)}</span>`).join('');
+      grid.innerHTML = `<div class="empty">
+        <div class="empty-icon">⊘</div>
+        <div class="empty-title">no results for your filters</div>
+        <div class="af-tags" style="margin-top:8px">${tags}</div>
+        <p class="empty-sub" style="margin-top:6px"><a href="#" onclick="clearAllFilters();return false">clear all filters</a></p>
+      </div>`;
+    } else {
+      grid.innerHTML = `<div class="empty">
+        <div class="empty-icon">👀</div>
+        <div class="empty-title">no hackathons here yet</div>
+        <p class="empty-sub">try clearing filters or trigger a scrape</p>
+      </div>`;
+    }
+    return;
+  }
+
+  hdr.style.display = 'flex';
+  document.getElementById('grid-count').textContent =
+    `${items.length} ${currentStatus} hackathon${items.length !== 1 ? 's' : ''}`;
+  document.getElementById('updated-pill').textContent =
+    statsCache.lastScraped ? `Updated ${timeAgo(statsCache.lastScraped)}` : 'Updated recently';
+
+  const LOC_CLS = { online:'pill-online', 'in-person':'pill-in-person', hybrid:'pill-hybrid' };
+  const LOC_LBL = { online:'Online', 'in-person':'In-person', hybrid:'Hybrid' };
+  const SRC_CLS = { devpost:'pill-devpost', unstop:'pill-unstop' };
+  const SRC_LBL = { devpost:'Devpost', unstop:'Unstop' };
+
+  grid.innerHTML = items.map(h => {
+    const tracks  = (h.tracks || '').split(',').map(t => t.trim()).filter(Boolean);
+    const rowCls  = h.status !== 'pending' ? h.status : '';
+    const dl      = deadlineInfo(h.deadline);
+    const srcLbl  = SRC_LBL[h.source] || h.source;
+    const srcCls  = SRC_CLS[h.source] || 'pill-src';
+    const safeUrl = h.source_url.replace(/'/g, "\\'");
+
+    const statsItems = [];
+    if (h.prize_money) {
+      statsItems.push(`<div class="stat-item">
+        <span class="stat-lbl">Prize</span>
+        <span class="stat-val prize">${esc(h.prize_money)}</span>
+      </div>`);
+    }
+    if (h.deadline || h.start_date) {
+      statsItems.push(`<div class="stat-item">
+        <span class="stat-lbl">${h.deadline ? 'Deadline' : 'Start'}</span>
+        <span class="stat-val ${dl.cls}">${esc(dl.text)}</span>
+      </div>`);
+    }
+    if (h.team_size) {
+      statsItems.push(`<div class="stat-item">
+        <span class="stat-lbl">Team</span>
+        <span class="stat-val">${esc(h.team_size)}</span>
+      </div>`);
+    }
+
+    const actionBtns = h.status === 'pending'
+      ? `<button class="btn-approve" onclick="act(${h.id},'approved')">Accept</button>
+         <button class="btn-reject"  onclick="act(${h.id},'rejected')">Reject</button>`
+      : `<button class="btn-reset" onclick="act(${h.id},'pending')">↩ Reset</button>`;
+
+    return `<div class="row ${rowCls}" id="card-${h.id}">
+      ${h.ai_score != null ? `<div class="row-score score-${scoreTier(h.ai_score)}">${h.ai_score}</div>` : ''}
+      <div class="row-body">
+        <div class="row-title">${esc(h.title)}</div>
+        ${h.raw_text ? `<div class="row-snippet">${esc(h.raw_text.slice(0, 120))}</div>` : ''}
+      </div>
+      <div class="row-pills">
+        <span class="pill ${srcCls}">${srcLbl}</span>
+        ${tracks.map(trackPill).join('')}
+        ${h.location ? `<span class="pill ${LOC_CLS[h.location]||'pill-src'}">${LOC_LBL[h.location]||h.location}</span>` : ''}
+      </div>
+      ${statsItems.length ? `<div class="row-stats">${statsItems.join('')}</div>` : ''}
+      ${h.ai_verdict ? `<div class="row-verdict">
+        <span class="verdict-pill verdict-${verdictKey(h.ai_verdict)}">${esc(h.ai_verdict)}</span>
+      </div>` : ''}
+      <div class="row-actions">
+        <a class="row-src-link" href="${esc(h.source_url)}" target="_blank" rel="noopener" title="Open source">↗</a>
+        ${h.source_url ? `<a href="${h.source_url}" target="_blank" rel="noopener" style="font-family:'Space Mono',monospace; font-size:11px; color:#c8f135; text-decoration:none; border:1px solid #c8f135; padding:4px 12px; border-radius:4px; white-space:nowrap;">Visit →</a>` : ''}
+        ${actionBtns}
+        <button class="btn-icon" onclick="copyLink('${safeUrl}')" title="Copy link">⎘</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── filters ───
+function applyFilters() {
+  const search   = document.getElementById('search-input').value.toLowerCase();
+  const source   = document.getElementById('filter-source').value;
+  const track    = document.getElementById('filter-track').value;
+  const location = document.getElementById('filter-location').value;
+  const city     = document.getElementById('filter-city').value.trim().toLowerCase();
+  const minPrize = parseFloat(document.getElementById('filter-prize').value) || 0;
+  const sortBy   = document.getElementById('filter-sort').value;
+
+  let filtered = allHackathons.filter(h => {
+    if (source !== '' && h.source !== source) return false;
+    if (track  !== '') {
+      const trackList = (h.tracks || '').split(',').map(t => t.trim());
+      if (!trackList.includes(track)) return false;
+    }
+    if (location !== '' && h.location !== location) return false;
+    if (minPrize && parsePrize(h.prize_money) < minPrize) return false;
+    if (city) {
+      const hay = [h.title, h.raw_text, h.location].join(' ').toLowerCase();
+      if (!hay.includes(city)) return false;
+    }
+    if (search) {
+      const hay = [h.title, h.raw_text, h.tracks, h.location].join(' ').toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  render(sortItems(filtered, sortBy));
+}
+
+function clearAllFilters() {
+  ['search-input','filter-source','filter-track','filter-location','filter-city','filter-prize']
+    .forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('filter-sort').value = 'latest';
+  loadHackathons();
+}
+
+// ─── data ───
+function showSkeletons() {
+  const SK = `<div class="sk-row">
+    <div class="sk-line sk-circle"></div>
+    <div class="sk-line sk-title"></div>
+    <div class="sk-line sk-badge"></div>
+    <div class="sk-line sk-stat"></div>
+    <div class="sk-line sk-badge" style="margin-left:auto"></div>
+    <div class="sk-line sk-btn"></div>
+  </div>`;
+  document.getElementById('grid').innerHTML = Array(6).fill(SK).join('');
+  document.getElementById('grid-header').style.display = 'none';
+  document.getElementById('result-count').textContent = '';
+}
+
+async function loadHackathons() {
+  showSkeletons();
+  const city = document.getElementById('filter-city').value.trim();
+  const params = new URLSearchParams({ status: currentStatus });
+  if (city) params.set('city', city);
+  allHackathons = await fetch(`/api/hackathons?${params}`)
+    .then(r => r.json())
+    .catch(() => []);
+  applyFilters();
+}
+
+async function act(id, status) {
+  await fetch('/api/update-status', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, status }),
+  });
+  showToast(`Marked as ${status}`);
+  allHackathons = allHackathons.filter(h => h.id !== id);
+  applyFilters();
+  loadStats();
+}
+
+// ─── init ───
+(async () => {
+  await loadPrefs();
+  await Promise.all([loadStats(), loadHackathons()]);
+})();
+</script>
+</body>
+</html>
