@@ -23,6 +23,13 @@ function getDb() {
     for (const col of ['location TEXT', 'team_size TEXT', 'ai_score INTEGER', 'ai_verdict TEXT', 'ai_reason TEXT']) {
       try { db.exec(`ALTER TABLE hackathons ADD COLUMN ${col}`); } catch {}
     }
+    db.exec(`CREATE TABLE IF NOT EXISTS tokens (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      email      TEXT NOT NULL,
+      token      TEXT UNIQUE NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      used       INTEGER DEFAULT 0
+    )`);
   }
   return db;
 }
@@ -98,4 +105,16 @@ function updateAiScore(id, { ai_score, ai_verdict, ai_reason }) {
     .run(ai_score ?? null, ai_verdict ?? null, ai_reason ?? null, id);
 }
 
-module.exports = { insertHackathon, getPending, updateStatus, getAll, getStats, getRecentTitles, urlHashExists, getSetting, setSetting, getUnranked, updateAiScore };
+function insertToken(email, token) {
+  return getDb().prepare('INSERT INTO tokens (email, token) VALUES (?, ?)').run(email, token);
+}
+
+function getToken(token) {
+  return getDb().prepare('SELECT * FROM tokens WHERE token = ?').get(token);
+}
+
+function markTokenUsed(token) {
+  return getDb().prepare('UPDATE tokens SET used = 1 WHERE token = ?').run(token);
+}
+
+module.exports = { insertHackathon, getPending, updateStatus, getAll, getStats, getRecentTitles, urlHashExists, getSetting, setSetting, getUnranked, updateAiScore, insertToken, getToken, markTokenUsed };

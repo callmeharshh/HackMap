@@ -13,7 +13,8 @@ function getSupabase() {
   }
   return _supabase;
 }
-const { getPending, getAll, updateStatus, getStats } = require('../db/storage');
+const crypto = require('crypto');
+const { getPending, getAll, updateStatus, getStats, insertToken, getToken, markTokenUsed } = require('../db/storage');
 
 const CONFIG_PATH = path.join(__dirname, '..', 'config.json');
 const { runScrape, isScraping } = require('../scrape');
@@ -24,7 +25,7 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 // --- stats ---
 app.get('/api/stats', (req, res) => {
@@ -94,6 +95,9 @@ app.post('/api/preferences', (req, res) => {
 });
 
 // --- live scrape via SSE ---
+let lastScrape = 0;
+const SCRAPE_COOLDOWN = 7200000; // 2 hours
+
 app.get('/api/scrape', async (req, res) => {
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -104,10 +108,18 @@ app.get('/api/scrape', async (req, res) => {
 
   const send = (data) => res.write(`data: ${JSON.stringify(data)}\n\n`);
 
+  if (Date.now() - lastScrape < SCRAPE_COOLDOWN) {
+    const remaining = Math.ceil((SCRAPE_COOLDOWN - (Date.now() - lastScrape)) / 60000);
+    send({ type: 'error', message: `Scrape cooldown active — try again in ${remaining} min` });
+    return res.end();
+  }
+
   if (isScraping()) {
     send({ type: 'error', message: 'A scrape is already in progress' });
     return res.end();
   }
+
+  lastScrape = Date.now();
 
   const onProgress = (msg) => send({ type: 'log', message: msg });
   emitter.on('progress', onProgress);
@@ -164,16 +176,42 @@ app.post('/api/waitlist', async (req, res) => {
 
     res.json({ success: true, count });
 
-    if (process.env.RESEND_API_KEY && process.env.NOTIFICATION_EMAIL) {
-      console.log('[resend] firing for:', email);
+    if (process.env.RESEND_API_KEY) {
       const { Resend } = require('resend');
       const resend = new Resend(process.env.RESEND_API_KEY);
+
+      // magic link
+      const token = crypto.randomBytes(32).toString('hex');
+      insertToken(email, token);
+      const magicLink = `${process.env.APP_URL || 'http://localhost:3000'}/access?token=${token}`;
+
       resend.emails.send({
-        from: 'Hackmap <onboarding@resend.dev>',
-        to: process.env.NOTIFICATION_EMAIL,
-        subject: '🔥 New Hackmap signup',
-        text: `New signup: ${email}\nTotal waitlist: ${count}`,
-      }).catch(err => console.error('[resend]', err.message));
+        from: 'HackMap <onboarding@resend.dev>',
+        to: email,
+        subject: '🗺️ Your HackMap access link',
+        html: `
+          <div style="font-family:monospace;background:#0a0a0a;color:#f5f2eb;padding:40px;border-radius:8px">
+            <h2 style="color:#c8f135">You're on HackMap 🔥</h2>
+            <p>Click below to access your hackathon dashboard:</p>
+            <a href="${magicLink}"
+               style="display:inline-block;background:#c8f135;color:#0a0a0a;padding:12px 24px;
+                      border-radius:6px;text-decoration:none;font-weight:700;margin:16px 0">
+              Access HackMap →
+            </a>
+            <p style="color:#888;font-size:12px">This link is single-use. Bookmark your dashboard after logging in.</p>
+          </div>
+        `,
+      }).catch(err => console.error('[magic-link]', err.message));
+
+      // admin notification
+      if (process.env.NOTIFICATION_EMAIL) {
+        resend.emails.send({
+          from: 'HackMap <onboarding@resend.dev>',
+          to: process.env.NOTIFICATION_EMAIL,
+          subject: '🔥 New HackMap signup',
+          text: `New signup: ${email}\nTotal waitlist: ${count}`,
+        }).catch(err => console.error('[resend]', err.message));
+      }
     }
   } catch (err) {
     console.error('[waitlist]', err.message);
@@ -193,13 +231,36 @@ app.get('/api/waitlist/count', async (req, res) => {
   }
 });
 
+// --- landing page ---
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'landing.html'));
+});
+
+// --- dashboard ---
+app.get('/dashboard', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// --- magic link access ---
+app.get('/access', (req, res) => {
+  const { token } = req.query;
+  if (!token) return res.redirect('/?error=invalid');
+
+  const record = getToken(token);
+  if (!record) return res.redirect('/?error=invalid');
+  if (record.used === 1) return res.redirect('/?error=expired');
+
+  markTokenUsed(token);
+  res.redirect('/');
+});
+
 // --- SPA fallback ---
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 function startDashboard() {
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log(`[dashboard] running at http://localhost:${PORT}`);
   });
 }

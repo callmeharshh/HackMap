@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    const token = localStorage.getItem('hackmap_token');
+    if (!token) {
+      window.location.href = '/';
+    }
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HackMap</title>
@@ -334,7 +340,7 @@
 
 <!-- HEADER -->
 <header>
-  <div class="logo">HACKATHON RADAR</div>
+  <div class="logo">HACKMAP</div>
   <div class="header-center">
     <button class="status-pill active" id="pill-pending" onclick="setStatus('pending')">
       <span class="pill-dot dot-p"></span>

@@ -27,3 +27,11 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE INDEX IF NOT EXISTS idx_status ON hackathons(status);
 CREATE INDEX IF NOT EXISTS idx_url_hash ON hackathons(url_hash);
 CREATE INDEX IF NOT EXISTS idx_scraped_at ON hackathons(scraped_at);
+
+CREATE TABLE IF NOT EXISTS tokens (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  email      TEXT NOT NULL,
+  token      TEXT UNIQUE NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  used       INTEGER DEFAULT 0
+);

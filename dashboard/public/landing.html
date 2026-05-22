@@ -484,10 +484,8 @@ async function handleSignup(e, id) {
   }
 
   if (data.success) {
-    wrap.querySelector('form').style.display = 'none';
-    feedback.textContent = "✓ you're in. we'll be in touch. 🔥";
-    feedback.className = 'form-feedback feedback-success';
     if (data.count != null) updateCounter(data.count);
+    triggerAccessGrantedSequence(input.value.trim());
   } else if (data.message === 'already_registered') {
     feedback.textContent = '// already on the list 👀';
     feedback.className = 'form-feedback feedback-error';
@@ -501,6 +499,139 @@ async function handleSignup(e, id) {
     btn.disabled = false;
     btn.style.opacity = '';
   }
+}
+
+function triggerAccessGrantedSequence(email) {
+  document.body.style.transition = 'none';
+  let flashes = 0;
+  const glitch = setInterval(() => {
+    document.body.style.background = flashes % 2 === 0 ? '#c8f135' : '#0a0a0a';
+    flashes++;
+    if (flashes > 6) {
+      clearInterval(glitch);
+      document.body.style.background = '#0a0a0a';
+      showScanlineWipe();
+    }
+  }, 60);
+}
+
+function showScanlineWipe() {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = `
+    position:fixed;inset:0;z-index:9999;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(200,241,53,0.03) 2px,
+      rgba(200,241,53,0.03) 4px
+    );
+    pointer-events:none;
+    animation: scanDown 0.6s ease forwards;
+  `;
+  document.head.insertAdjacentHTML('beforeend', `
+    <style>
+      @keyframes scanDown {
+        from { clip-path: inset(0 0 100% 0); }
+        to   { clip-path: inset(0 0 0% 0); }
+      }
+      @keyframes terminalBlink {
+        0%,100% { opacity: 1; }
+        50%      { opacity: 0; }
+      }
+      @keyframes countUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes glowPulse {
+        0%,100% { text-shadow: 0 0 20px #c8f135, 0 0 40px #c8f135; }
+        50%      { text-shadow: 0 0 60px #c8f135, 0 0 100px #c8f135; }
+      }
+    </style>
+  `);
+  document.body.appendChild(overlay);
+
+  setTimeout(() => {
+    document.body.innerHTML = `
+      <div id="terminal" style="
+        background:#0a0a0a;height:100vh;width:100vw;
+        display:flex;flex-direction:column;
+        align-items:center;justify-content:center;
+        font-family:'Space Mono',monospace;
+        gap:8px;padding:24px;overflow:hidden;
+        position:relative;
+      ">
+        <div style="position:absolute;inset:0;opacity:0.03;pointer-events:none;
+          background-image:url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22><filter id=%22n%22><feTurbulence type=%22fractalNoise%22 baseFrequency=%220.9%22 numOctaves=%224%22/></filter><rect width=%22200%22 height=%22200%22 filter=%22url(%23n)%22 opacity=%221%22/></svg>');
+        "></div>
+
+        <div style="position:absolute;top:24px;left:24px;
+          color:#333;font-size:11px;letter-spacing:3px;">
+          HACKMAP // ACCESS_TERMINAL
+        </div>
+        <div style="position:absolute;top:24px;right:24px;
+          color:#333;font-size:11px;" id="ts"></div>
+
+        <div id="lines" style="text-align:left;max-width:480px;width:100%;"></div>
+
+        <div style="position:absolute;bottom:24px;left:24px;right:24px;
+          display:flex;justify-content:space-between;
+          color:#222;font-size:10px;letter-spacing:2px;">
+          <span>v1.0.0</span>
+          <span>EST. 2026</span>
+          <span>INDIA</span>
+        </div>
+      </div>
+    `;
+
+    setInterval(() => {
+      const el = document.getElementById('ts');
+      if (el) el.textContent = new Date().toISOString().slice(11, 19);
+    }, 1000);
+
+    const lines = [
+      { text: '> initializing hackmap...',    delay: 0,    color: '#555' },
+      { text: '> verifying email address...',  delay: 400,  color: '#555' },
+      { text: '> ✓ email confirmed',           delay: 900,  color: '#c8f135' },
+      { text: '> generating access token...',  delay: 1400, color: '#555' },
+      { text: '> ✓ token created [SHA-256]',   delay: 1900, color: '#c8f135' },
+      { text: '> sending magic link...',       delay: 2400, color: '#555' },
+      { text: '> ✓ check your inbox 🔥',       delay: 2900, color: '#c8f135' },
+      { text: '',                              delay: 3300, color: '#555' },
+      { text: '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', delay: 3400, color: '#1a1a1a' },
+      { text: '',                              delay: 3500, color: '#555' },
+      { text: 'ACCESS LINK SENT.',             delay: 3600, color: '#c8f135', big: true },
+    ];
+
+    lines.forEach(({ text, delay, color, big }) => {
+      setTimeout(() => {
+        const el = document.getElementById('lines');
+        if (!el) return;
+        const line = document.createElement('div');
+        line.style.cssText = `
+          color:${color};
+          font-size:${big ? '24px' : '13px'};
+          letter-spacing:${big ? '4px' : '1px'};
+          margin-bottom:${big ? '0' : '6px'};
+          animation:${big ? 'glowPulse 2s infinite' : 'countUp 0.3s ease forwards'};
+        `;
+        line.textContent = text;
+        el.appendChild(line);
+
+        if (text.startsWith('>')) {
+          const cursor = document.createElement('span');
+          cursor.style.cssText = `
+            display:inline-block;width:8px;height:14px;
+            background:#c8f135;margin-left:4px;
+            animation:terminalBlink 0.8s infinite;
+            vertical-align:middle;
+          `;
+          line.appendChild(cursor);
+          setTimeout(() => cursor.remove(), 350);
+        }
+      }, delay);
+    });
+  }, 600);
 }
 </script>
 </body>
