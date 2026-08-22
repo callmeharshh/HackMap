@@ -323,6 +323,82 @@
     .af-tags { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
     .af-tag  { font-family: 'Space Mono', monospace; font-size: 10px; padding: 2px 8px; border-radius: 4px; background: var(--lime-dim); color: var(--lime); border: 1px solid rgba(200,241,53,0.15); }
 
+    /* ─── FIT SCORE ─── */
+    .row-title-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .row-title-line .row-title { flex: 1; min-width: 0; }
+    .fit-pct {
+      font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700;
+      padding: 2px 6px; border-radius: 3px; white-space: nowrap; flex-shrink: 0;
+    }
+    .fit-high { background: rgba(200,241,53,0.1); color: var(--lime); border: 1px solid rgba(200,241,53,0.25); }
+    .fit-mid  { background: rgba(245,158,11,0.1); color: #f59e0b;     border: 1px solid rgba(245,158,11,0.25); }
+    .fit-low  { background: rgba(255,92,53,0.08); color: var(--orange);border: 1px solid rgba(255,92,53,0.2); }
+    .signal-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .sig { font-family: 'Space Mono', monospace; font-size: 9px; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+    .sig-pos  { color: rgba(200,241,53,0.65); border: 1px solid rgba(200,241,53,0.12); }
+    .sig-warn { color: rgba(245,158,11,0.75);  border: 1px solid rgba(245,158,11,0.15); }
+    .sig-neg  { color: rgba(255,92,53,0.65);   border: 1px solid rgba(255,92,53,0.12); }
+
+    /* ─── WEEKLY DIGEST ─── */
+    .digest-section {
+      background: rgba(200,241,53,0.02); border-bottom: 1px solid rgba(200,241,53,0.08);
+      padding: 14px 24px;
+    }
+    .digest-hdr { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .digest-title { font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; color: var(--lime); }
+    .digest-sub   { font-family: 'Space Mono', monospace; font-size: 9px; color: #333; }
+    .digest-cards { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+    .digest-card {
+      background: var(--card-bg); border: 1px solid rgba(200,241,53,0.12);
+      border-radius: 8px; padding: 12px 14px; min-width: 220px; max-width: 280px; flex-shrink: 0;
+      cursor: pointer; transition: border-color 0.15s;
+    }
+    .digest-card:hover { border-color: rgba(200,241,53,0.3); }
+    .digest-rank   { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--lime); margin-bottom: 5px; }
+    .digest-name   { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; color: var(--white); margin-bottom: 4px; line-height: 1.3; }
+    .digest-reason { font-size: 11px; color: #444; line-height: 1.5; }
+    .digest-pct    { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--lime); font-weight: 700; margin-top: 6px; }
+
+    /* ─── PROFILE MODAL ─── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;
+    }
+    .modal {
+      background: var(--card-bg); border: 1px solid #222; border-radius: 14px;
+      padding: 28px; width: 100%; max-width: 580px; max-height: 88vh; overflow-y: auto; position: relative;
+    }
+    .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: #444; cursor: pointer; font-size: 18px; line-height: 1; }
+    .modal-close:hover { color: var(--white); }
+    .modal-title { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; color: var(--lime); margin-bottom: 2px; }
+    .modal-sub   { font-size: 12px; color: #444; margin-bottom: 22px; }
+    .mfield      { margin-bottom: 18px; }
+    .mfield-label {
+      font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700;
+      color: #444; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 7px;
+    }
+    .mfield input[type=text], .mfield input[type=email] {
+      width: 100%; height: 36px; padding: 0 12px;
+      background: var(--black); border: 1px solid var(--border);
+      color: var(--white); border-radius: 6px;
+      font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none;
+    }
+    .mfield input:focus { border-color: var(--lime); }
+    .mfield input::placeholder { color: #333; }
+    .mfield-row { display: flex; gap: 12px; }
+    .mfield-row .mfield { flex: 1; margin-bottom: 0; }
+    .tag-picker, .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-opt, .btn-opt {
+      font-family: 'Space Mono', monospace; font-size: 10px;
+      padding: 4px 10px; border-radius: 4px; cursor: pointer;
+      border: 1px solid var(--border); color: #444;
+      background: transparent; transition: all 0.12s; white-space: nowrap;
+    }
+    .tag-opt:hover, .btn-opt:hover { border-color: #333; color: #888; }
+    .tag-opt.sel, .btn-opt.sel { background: var(--lime-dim); color: var(--lime); border-color: rgba(200,241,53,0.35); }
+    .modal-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+    .streak-badge { font-family: 'Space Mono', monospace; font-size: 10px; color: #f59e0b; }
+
     /* ─── TOAST ─── */
     .toast {
       position: fixed; bottom: 20px; right: 20px;
@@ -360,6 +436,8 @@
   </div>
   <div class="header-right">
     <span class="last-scraped" id="last-scraped"></span>
+    <span class="streak-badge" id="streak-badge" style="display:none"></span>
+    <button class="btn btn-ghost" id="btn-profile" onclick="openProfileModal()" style="display:none">👤 Profile</button>
     <a href="/landing.html" style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);text-decoration:none;" onmouseover="this.style.color='var(--white)'" onmouseout="this.style.color='var(--muted)'">↗ public page</a>
     <button class="btn btn-ghost" onclick="togglePrefs()">⚙ Prefs</button>
     <button class="btn btn-primary" id="btn-scrape" onclick="startScrape()">▶ Scrape</button>
@@ -430,6 +508,15 @@
   <div id="scrape-log"></div>
 </div>
 
+<!-- WEEKLY DIGEST -->
+<div id="digest-section" class="digest-section" style="display:none">
+  <div class="digest-hdr">
+    <span class="digest-title">⚡ YOUR WEEK IN HACKATHONS</span>
+    <span class="digest-sub" id="digest-sub"></span>
+  </div>
+  <div class="digest-cards" id="digest-cards"></div>
+</div>
+
 <!-- FILTER TOOLBAR -->
 <div class="toolbar">
   <div class="search-wrap">
@@ -479,6 +566,113 @@
 <!-- LIST -->
 <div class="list-wrap" id="grid"></div>
 <div class="toast" id="toast"></div>
+
+<!-- PROFILE MODAL -->
+<div id="profile-modal" class="modal-overlay" style="display:none">
+  <div class="modal">
+    <button class="modal-close" onclick="closeProfileModal()">✕</button>
+    <div class="modal-title">🗺️ Builder Profile</div>
+    <div class="modal-sub">60 seconds to set up. Get AI fit scores for every hackathon.</div>
+
+    <div class="mfield-row">
+      <div class="mfield" style="flex:1.5">
+        <label class="mfield-label">Email</label>
+        <input type="email" id="pm-email" placeholder="you@example.com" />
+      </div>
+      <div class="mfield" style="flex:1">
+        <label class="mfield-label">Username (for your card)</label>
+        <input type="text" id="pm-username" placeholder="handle" />
+      </div>
+    </div>
+
+    <div class="mfield">
+      <label class="mfield-label">Skills (pick all that apply)</label>
+      <div class="tag-picker" id="pm-skills">
+        <button class="tag-opt" data-v="React" onclick="toggleTag(this)">React</button>
+        <button class="tag-opt" data-v="Vue" onclick="toggleTag(this)">Vue</button>
+        <button class="tag-opt" data-v="Node.js" onclick="toggleTag(this)">Node.js</button>
+        <button class="tag-opt" data-v="Python" onclick="toggleTag(this)">Python</button>
+        <button class="tag-opt" data-v="ML/AI" onclick="toggleTag(this)">ML/AI</button>
+        <button class="tag-opt" data-v="TypeScript" onclick="toggleTag(this)">TypeScript</button>
+        <button class="tag-opt" data-v="Go" onclick="toggleTag(this)">Go</button>
+        <button class="tag-opt" data-v="Rust" onclick="toggleTag(this)">Rust</button>
+        <button class="tag-opt" data-v="Solidity" onclick="toggleTag(this)">Solidity</button>
+        <button class="tag-opt" data-v="Swift" onclick="toggleTag(this)">Swift</button>
+        <button class="tag-opt" data-v="Java" onclick="toggleTag(this)">Java</button>
+        <button class="tag-opt" data-v="C++" onclick="toggleTag(this)">C++</button>
+        <button class="tag-opt" data-v="Figma" onclick="toggleTag(this)">Figma</button>
+        <button class="tag-opt" data-v="UI/UX" onclick="toggleTag(this)">UI/UX</button>
+        <button class="tag-opt" data-v="Data Science" onclick="toggleTag(this)">Data Science</button>
+        <button class="tag-opt" data-v="Mobile" onclick="toggleTag(this)">Mobile</button>
+      </div>
+    </div>
+
+    <div class="mfield">
+      <label class="mfield-label">Track Interest</label>
+      <div class="tag-picker" id="pm-tracks">
+        <button class="tag-opt" data-v="AI" onclick="toggleTag(this)">AI / ML</button>
+        <button class="tag-opt" data-v="Web3" onclick="toggleTag(this)">Web3</button>
+        <button class="tag-opt" data-v="Robotics" onclick="toggleTag(this)">Robotics</button>
+        <button class="tag-opt" data-v="Climate" onclick="toggleTag(this)">Climate</button>
+        <button class="tag-opt" data-v="Open Innovation" onclick="toggleTag(this)">Open Innovation</button>
+        <button class="tag-opt" data-v="FinTech" onclick="toggleTag(this)">FinTech</button>
+        <button class="tag-opt" data-v="Health" onclick="toggleTag(this)">Health</button>
+      </div>
+    </div>
+
+    <div class="mfield">
+      <label class="mfield-label">Goal</label>
+      <div class="btn-group" id="pm-goal">
+        <button class="btn-opt" data-v="Prize Hunter" onclick="selectOpt(this)">💰 Prize Hunter</button>
+        <button class="btn-opt" data-v="Learn & Grow" onclick="selectOpt(this)">📚 Learn & Grow</button>
+        <button class="btn-opt" data-v="Network" onclick="selectOpt(this)">🤝 Network</button>
+        <button class="btn-opt" data-v="Launch Idea" onclick="selectOpt(this)">🚀 Launch Idea</button>
+      </div>
+    </div>
+
+    <div class="mfield-row" style="margin-bottom:18px">
+      <div class="mfield">
+        <label class="mfield-label">Experience</label>
+        <div class="btn-group" id="pm-experience">
+          <button class="btn-opt" data-v="First timer" onclick="selectOpt(this)">First timer</button>
+          <button class="btn-opt" data-v="Some experience" onclick="selectOpt(this)">Some exp.</button>
+          <button class="btn-opt" data-v="Veteran" onclick="selectOpt(this)">Veteran</button>
+        </div>
+      </div>
+      <div class="mfield">
+        <label class="mfield-label">Availability</label>
+        <div class="btn-group" id="pm-availability">
+          <button class="btn-opt" data-v="Weekend warrior" onclick="selectOpt(this)">Weekend warrior</button>
+          <button class="btn-opt" data-v="Full week" onclick="selectOpt(this)">Full week</button>
+          <button class="btn-opt" data-v="Online only" onclick="selectOpt(this)">Online only</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mfield-row">
+      <div class="mfield">
+        <label class="mfield-label">City</label>
+        <input type="text" id="pm-city" placeholder="Bangalore, Mumbai…" />
+      </div>
+      <div class="mfield">
+        <label class="mfield-label">Team Status</label>
+        <div class="btn-group" id="pm-team">
+          <button class="btn-opt" data-v="Solo" onclick="selectOpt(this)">Solo</button>
+          <button class="btn-opt" data-v="Partial team" onclick="selectOpt(this)">Partial team</button>
+          <button class="btn-opt" data-v="Full team" onclick="selectOpt(this)">Full team</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <span id="profile-streak-label" class="streak-badge"></span>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" onclick="closeProfileModal()">Skip</button>
+        <button class="btn btn-primary" onclick="saveProfile()">Save & Get Fit Scores →</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 // ─── state ───
@@ -747,6 +941,20 @@ function render(items) {
     const srcLbl  = SRC_LBL[h.source] || h.source;
     const srcCls  = SRC_CLS[h.source] || 'pill-src';
     const safeUrl = h.source_url.replace(/'/g, "\\'");
+    const fit     = fitScores[h.id];
+
+    // fit score display
+    const titleLine = fit?.fit_score != null
+      ? `<div class="row-title-line"><div class="row-title">${esc(h.title)}</div><span class="fit-pct fit-${fitTier(fit.fit_score)}">${fit.fit_score}% fit</span></div>`
+      : `<div class="row-title">${esc(h.title)}</div>`;
+    const snippet = fit?.fit_summary
+      ? `<div class="row-snippet">${esc(fit.fit_summary)}</div>`
+      : h.raw_text ? `<div class="row-snippet">${esc(h.raw_text.slice(0, 120))}</div>` : '';
+    const signalHtml = (fit?.signals || []).slice(0, 3).map(s => {
+      const cls  = s.type === 'positive' ? 'sig-pos' : s.type === 'warning' ? 'sig-warn' : 'sig-neg';
+      const icon = s.type === 'positive' ? '✅' : s.type === 'warning' ? '⚠️' : '❌';
+      return `<span class="sig ${cls}">${icon} ${esc(s.text)}</span>`;
+    }).join('');
 
     const statsItems = [];
     if (h.prize_money) {
@@ -759,6 +967,12 @@ function render(items) {
       statsItems.push(`<div class="stat-item">
         <span class="stat-lbl">${h.deadline ? 'Deadline' : 'Start'}</span>
         <span class="stat-val ${dl.cls}">${esc(dl.text)}</span>
+      </div>`);
+    }
+    if (fit?.hype_score != null) {
+      statsItems.push(`<div class="stat-item">
+        <span class="stat-lbl">Hype</span>
+        <span class="stat-val" style="color:#f59e0b">🔥 ${fit.hype_score}</span>
       </div>`);
     }
     if (h.team_size) {
@@ -776,8 +990,9 @@ function render(items) {
     return `<div class="row ${rowCls}" id="card-${h.id}">
       ${h.ai_score != null ? `<div class="row-score score-${scoreTier(h.ai_score)}">${h.ai_score}</div>` : ''}
       <div class="row-body">
-        <div class="row-title">${esc(h.title)}</div>
-        ${h.raw_text ? `<div class="row-snippet">${esc(h.raw_text.slice(0, 120))}</div>` : ''}
+        ${titleLine}
+        ${snippet}
+        ${signalHtml ? `<div class="signal-chips">${signalHtml}</div>` : ''}
       </div>
       <div class="row-pills">
         <span class="pill ${srcCls}">${srcLbl}</span>
@@ -875,10 +1090,162 @@ async function act(id, status) {
   loadStats();
 }
 
+// ─── profile + fit scoring ───
+let userProfile  = null;
+let fitScores    = {};   // hackathon id → { fit_score, fit_summary, signals, hype_score }
+let weeklyDigest = [];
+let userEmail    = '';
+
+function fitTier(score) { return score >= 70 ? 'high' : score >= 45 ? 'mid' : 'low'; }
+
+async function loadProfile() {
+  if (!userEmail) return null;
+  try {
+    const data = await fetch(`/api/profile?email=${encodeURIComponent(userEmail)}`).then(r => r.json());
+    userProfile = data.profile || null;
+    return userProfile;
+  } catch { return null; }
+}
+
+async function loadFitScores() {
+  if (!userEmail) return;
+  try {
+    const data = await fetch(`/api/fit-scores?email=${encodeURIComponent(userEmail)}`).then(r => r.json());
+    fitScores = {};
+    (data.scores || []).forEach(s => { if (s.hackathon_id) fitScores[s.hackathon_id] = s; });
+    applyFilters();
+  } catch (err) { console.error('[fitScores]', err); }
+}
+
+async function loadWeeklyDigest() {
+  if (!userEmail) return;
+  try {
+    const data = await fetch(`/api/weekly-digest?email=${encodeURIComponent(userEmail)}`).then(r => r.json());
+    weeklyDigest = data.digest || [];
+    renderDigest();
+  } catch (err) { console.error('[digest]', err); }
+}
+
+function renderDigest() {
+  const section = document.getElementById('digest-section');
+  const cards   = document.getElementById('digest-cards');
+  const sub     = document.getElementById('digest-sub');
+  if (!weeklyDigest.length) { section.style.display = 'none'; return; }
+  section.style.display = '';
+  if (sub) sub.textContent = `top ${weeklyDigest.length} picks for you`;
+  cards.innerHTML = weeklyDigest.map(d => {
+    const h = d.hackathon;
+    if (!h) return '';
+    return `<div class="digest-card" onclick="setStatus('pending')">
+      <div class="digest-rank">#${d.rank} THIS WEEK</div>
+      <div class="digest-name">${esc(h.title)}</div>
+      <div class="digest-reason">${esc(d.reason)}</div>
+      <div class="digest-pct">⚡ ${d.fit_score}% fit</div>
+    </div>`;
+  }).join('');
+}
+
+function displayStreak() {
+  const badge = document.getElementById('streak-badge');
+  if (!badge) return;
+  const count = statsCache.approved || 0;
+  if (count > 0) {
+    badge.textContent = `🔥 ${count} applied`;
+    badge.style.display = '';
+  }
+}
+
+function openProfileModal() {
+  if (userProfile) fillProfileModal(userProfile);
+  if (userEmail) document.getElementById('pm-email').value = userEmail;
+  const lbl = document.getElementById('profile-streak-label');
+  if (lbl && statsCache.approved > 0) lbl.textContent = `🔥 ${statsCache.approved} applied this month`;
+  document.getElementById('profile-modal').style.display = 'flex';
+}
+
+function closeProfileModal() {
+  document.getElementById('profile-modal').style.display = 'none';
+}
+
+function fillProfileModal(p) {
+  if (p.username) document.getElementById('pm-username').value = p.username;
+  if (p.city)     document.getElementById('pm-city').value = p.city;
+  const skillVals = (p.skills || '').split(',').map(s => s.trim());
+  document.querySelectorAll('#pm-skills .tag-opt').forEach(b => b.classList.toggle('sel', skillVals.includes(b.dataset.v)));
+  const trackVals = (p.tracks || '').split(',').map(s => s.trim());
+  document.querySelectorAll('#pm-tracks .tag-opt').forEach(b => b.classList.toggle('sel', trackVals.includes(b.dataset.v)));
+  const fieldMap = { 'pm-goal': 'goal', 'pm-experience': 'experience', 'pm-availability': 'availability', 'pm-team': 'team_status' };
+  Object.entries(fieldMap).forEach(([id, field]) => {
+    document.querySelectorAll(`#${id} .btn-opt`).forEach(b => b.classList.toggle('sel', b.dataset.v === (p[field] || '')));
+  });
+}
+
+function toggleTag(el) { el.classList.toggle('sel'); }
+function selectOpt(el) {
+  el.closest('.btn-group').querySelectorAll('.btn-opt').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function getSelectedTags(id) {
+  return [...document.querySelectorAll(`#${id} .tag-opt.sel`)].map(b => b.dataset.v).join(', ');
+}
+function getSelectedOpt(id) {
+  const el = document.querySelector(`#${id} .btn-opt.sel`);
+  return el ? el.dataset.v : '';
+}
+
+async function saveProfile() {
+  const email = document.getElementById('pm-email').value.trim();
+  if (!email) { showToast('Email required'); return; }
+  const payload = {
+    email,
+    username:     document.getElementById('pm-username').value.trim(),
+    city:         document.getElementById('pm-city').value.trim(),
+    skills:       getSelectedTags('pm-skills'),
+    tracks:       getSelectedTags('pm-tracks'),
+    goal:         getSelectedOpt('pm-goal'),
+    experience:   getSelectedOpt('pm-experience'),
+    availability: getSelectedOpt('pm-availability'),
+    team_status:  getSelectedOpt('pm-team'),
+  };
+  try {
+    const data = await fetch('/api/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).then(r => r.json());
+    if (data.success) {
+      localStorage.setItem('hackmap_email', email);
+      userEmail    = email;
+      userProfile  = data.profile;
+      document.getElementById('btn-profile').style.display = '';
+      closeProfileModal();
+      showToast('Profile saved! Calculating fit scores…');
+      loadFitScores();
+      loadWeeklyDigest();
+    } else {
+      showToast(data.error || 'Save failed');
+    }
+  } catch { showToast('Failed to save profile'); }
+}
+
 // ─── init ───
 (async () => {
   await loadPrefs();
   await Promise.all([loadStats(), loadHackathons()]);
+  userEmail = localStorage.getItem('hackmap_email') || '';
+  if (userEmail) {
+    document.getElementById('btn-profile').style.display = '';
+    const profile = await loadProfile();
+    if (profile) {
+      loadFitScores();
+      loadWeeklyDigest();
+      displayStreak();
+    } else {
+      openProfileModal();
+    }
+  } else {
+    openProfileModal();
+  }
 })();
 </script>
 </body>

@@ -183,7 +183,8 @@ app.post('/api/waitlist', async (req, res) => {
       // magic link
       const token = crypto.randomBytes(32).toString('hex');
       insertToken(email, token);
-      const magicLink = `${process.env.APP_URL || 'http://localhost:3000'}/access?token=${token}`;
+      const proto = req.get('x-forwarded-proto') || req.protocol;
+      const magicLink = `${proto}://${req.get('host')}/access?token=${token}`;
 
       resend.emails.send({
         from: 'HackMap <onboarding@resend.dev>',
@@ -231,6 +232,161 @@ app.get('/api/waitlist/count', async (req, res) => {
   }
 });
 
+// --- profile ---
+app.get('/api/profile', async (req, res) => {
+  const email = req.query.email;
+  if (!email) return res.status(400).json({ error: 'email required' });
+  const sb = getSupabase();
+  const { data, error } = await sb
+    .from('profiles')
+    .select('*')
+    .eq('email', email)
+    .single();
+  if (error) return res.json({ profile: null });
+  res.json({ profile: data });
+});
+
+app.post('/api/profile', async (req, res) => {
+  const { email, username, skills, tracks, goal,
+          experience, availability, city, team_status } = req.body;
+  if (!email) return res.status(400).json({ error: 'email required' });
+  const sb = getSupabase();
+  const { data, error } = await sb
+    .from('profiles')
+    .upsert({ email, username, skills, tracks, goal,
+              experience, availability, city, team_status,
+              updated_at: new Date().toISOString() })
+    .select()
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ success: true, profile: data });
+});
+
+app.get('/api/profile/card/:username', async (req, res) => {
+  const sb = getSupabase();
+  const { data, error } = await sb
+    .from('profiles')
+    .select('username, skills, tracks, goal, city, created_at')
+    .eq('username', req.params.username)
+    .single();
+  if (error || !data) return res.status(404).json({ error: 'not found' });
+  res.json({ card: data });
+});
+
+// --- AI fit scores ---
+app.get('/api/fit-scores', async (req, res) => {
+  const { email } = req.query;
+  if (!email) return res.status(400).json({ error: 'email required' });
+  try {
+    const sb = getSupabase();
+    const { data: profile } = await sb.from('profiles').select('*').eq('email', email).single();
+    if (!profile) return res.json({ scores: [], no_profile: true });
+    const hackathons = getAll({ status: 'pending' });
+    if (!hackathons.length) return res.json({ scores: [] });
+    const { batchScoreFit } = require('../filters/fitScorer');
+    const scores = await batchScoreFit(profile, hackathons);
+    res.json({ scores });
+  } catch (err) {
+    console.error('[fit-scores]', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/weekly-digest', async (req, res) => {
+  const { email } = req.query;
+  if (!email) return res.status(400).json({ error: 'email required' });
+  try {
+    const sb = getSupabase();
+    const { data: profile } = await sb.from('profiles').select('*').eq('email', email).single();
+    if (!profile) return res.json({ digest: [], no_profile: true });
+    const hackathons = getAll({ status: 'pending' });
+    if (!hackathons.length) return res.json({ digest: [] });
+    const { getWeeklyDigest } = require('../filters/fitScorer');
+    const digest = await getWeeklyDigest(profile, hackathons);
+    res.json({ digest });
+  } catch (err) {
+    console.error('[weekly-digest]', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- public profile card ---
+app.get('/profile/:username', async (req, res) => {
+  try {
+    const sb = getSupabase();
+    const { data, error } = await sb
+      .from('profiles')
+      .select('username, skills, tracks, goal, city, experience, created_at')
+      .eq('username', req.params.username)
+      .single();
+    if (error || !data) return res.status(404).send('<!DOCTYPE html><html><body style="background:#0a0a0a;color:#888;font-family:monospace;padding:40px;text-align:center"><p>Profile not found</p><br><a href="/" style="color:#c8f135">← HackMap</a></body></html>');
+    const { generateProfileTagline } = require('../filters/fitScorer');
+    const tagline = await generateProfileTagline(data);
+    const skillList = (data.skills || '').split(',').map(s => s.trim()).filter(Boolean);
+    const trackList = (data.tracks || '').split(',').map(t => t.trim()).filter(Boolean);
+    const appUrl = process.env.APP_URL || 'http://localhost:3000';
+    const escHtml = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@${escHtml(data.username)} — HackMap Builder Card</title>
+<meta property="og:title" content="@${escHtml(data.username)} on HackMap"/>
+<meta property="og:description" content="${escHtml(tagline)}"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#f5f2eb;font-family:'Space Mono',monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:16px}
+.card{background:#111;border:1px solid rgba(200,241,53,0.4);border-radius:12px;padding:32px;width:100%;max-width:440px}
+.card-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid #1e1e1e}
+.c-logo{color:#c8f135;font-size:12px;font-weight:700;letter-spacing:0.1em}
+.c-label{color:#444;font-size:9px;letter-spacing:0.15em;text-transform:uppercase}
+.username{font-size:24px;font-weight:700;color:#c8f135;margin-bottom:4px}
+.c-city{font-size:11px;color:#555;margin-bottom:20px}
+.sec-lbl{font-size:9px;color:#333;text-transform:uppercase;letter-spacing:0.12em;margin-bottom:6px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:16px}
+.skill-tag{background:rgba(200,241,53,0.06);color:#c8f135;border:1px solid rgba(200,241,53,0.2);padding:3px 9px;border-radius:4px;font-size:10px}
+.track-tag{background:rgba(59,130,246,0.08);color:#3b82f6;border:1px solid rgba(59,130,246,0.2);padding:3px 9px;border-radius:4px;font-size:10px}
+.meta-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.meta-item{font-size:10px;color:#555}
+.tagline-box{background:rgba(200,241,53,0.04);border:1px solid rgba(200,241,53,0.12);border-radius:8px;padding:12px 16px;color:#c8f135;font-size:12px;margin-bottom:24px;font-style:italic}
+.btns{display:flex;gap:8px}
+.btn-s{flex:1;height:36px;border-radius:6px;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;cursor:pointer;border:1px solid;background:transparent;display:flex;align-items:center;justify-content:center;text-decoration:none;transition:background 0.15s}
+.btn-tw{color:#1d9bf0;border-color:rgba(29,155,240,0.35)}
+.btn-tw:hover{background:rgba(29,155,240,0.08)}
+.btn-cp{color:#666;border-color:#222}
+.btn-cp:hover{color:#f5f2eb;border-color:#444}
+.footer a{color:#333;font-size:10px;text-decoration:none}
+.footer a:hover{color:#888}
+</style>
+</head><body>
+<div class="card">
+  <div class="card-hdr">
+    <span class="c-logo">🗺️ HACKMAP</span>
+    <span class="c-label">Builder Card</span>
+  </div>
+  <div class="username">@${escHtml(data.username)}</div>
+  ${data.city ? `<div class="c-city">📍 ${escHtml(data.city)}</div>` : '<div style="margin-bottom:20px"></div>'}
+  ${skillList.length ? `<div class="sec-lbl">Skills</div><div class="tags">${skillList.map(s=>`<span class="skill-tag">${escHtml(s)}</span>`).join('')}</div>` : ''}
+  ${trackList.length ? `<div class="sec-lbl">Tracks</div><div class="tags">${trackList.map(t=>`<span class="track-tag">${escHtml(t)}</span>`).join('')}</div>` : ''}
+  <div class="meta-row">
+    ${data.goal ? `<span class="meta-item">🎯 ${escHtml(data.goal)}</span>` : ''}
+    ${data.experience ? `<span class="meta-item">⚡ ${escHtml(data.experience)}</span>` : ''}
+  </div>
+  <div class="tagline-box">"${escHtml(tagline)}"</div>
+  <div class="btns">
+    <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(`I'm a builder on HackMap 🗺️\n"${tagline}"\n\n${appUrl}/profile/${data.username}`)}" target="_blank" class="btn-s btn-tw">Share on Twitter ↗</a>
+    <button onclick="navigator.clipboard.writeText(window.location.href).then(()=>{this.textContent='Copied!';setTimeout(()=>{this.textContent='Copy Link'},1500)})" class="btn-s btn-cp">Copy Link</button>
+  </div>
+</div>
+<div class="footer"><a href="${appUrl}">Join HackMap →</a></div>
+</body></html>`);
+  } catch (err) {
+    console.error('[profile-card]', err.message);
+    res.status(500).send('<!DOCTYPE html><html><body style="background:#0a0a0a;color:#888;font-family:monospace;padding:40px">Error loading profile</body></html>');
+  }
+});
+
 // --- landing page ---
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'landing.html'));
@@ -251,7 +407,18 @@ app.get('/access', (req, res) => {
   if (record.used === 1) return res.redirect('/?error=expired');
 
   markTokenUsed(token);
-  res.redirect('/');
+
+  // Must set localStorage from client-side JS before navigating to dashboard,
+  // because the dashboard auth guard runs synchronously on load.
+  res.send(`<!DOCTYPE html>
+<html><head><meta charset="UTF-8"></head>
+<body>
+<script>
+  localStorage.setItem('hackmap_token', 'granted');
+  localStorage.setItem('hackmap_email', ${JSON.stringify(record.email)});
+  window.location.replace('/dashboard');
+</script>
+</body></html>`);
 });
 
 // --- SPA fallback ---
